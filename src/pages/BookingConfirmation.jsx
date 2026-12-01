@@ -116,6 +116,10 @@ export default function BookingConfirmationPage() {
     phone: "",
   });
 
+  // "Send me offers and news" (owner, 2026-12-01): unticked until the guest
+  // ticks it; the server records the answer either way.
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
+
   // Modal state
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [reservationData, setReservationData] = useState(null);
@@ -279,6 +283,7 @@ export default function BookingConfirmationPage() {
         phone_number: formData.phone,
         // The server charges breakfast unless this says no.
         without_breakfast: breakfastOffered ? !withBreakfast : false,
+        marketing_opt_in: marketingOptIn,
       };
 
       // Proof a person is booking (Cloudflare Turnstile); null when the
@@ -432,6 +437,23 @@ export default function BookingConfirmationPage() {
                       />
                     </div>
                   </div>
+
+                  <label
+                    htmlFor="marketing-opt-in"
+                    className="flex items-start gap-3 text-xl cursor-pointer select-none text-[color:var(--text-color)]"
+                  >
+                    <input
+                      id="marketing-opt-in"
+                      type="checkbox"
+                      checked={marketingOptIn}
+                      onChange={(e) => setMarketingOptIn(e.target.checked)}
+                      className="w-6 h-6 mt-0.5 shrink-0 cursor-pointer accent-[color:var(--emphasis)]"
+                    />
+                    <span>
+                      Send me offers and news by email.
+                      <span className="block text-lg text-[color:var(--text-color)]/70">You can unsubscribe at any time.</span>
+                    </span>
+                  </label>
 
                   <div className="flex flex-row max-sm:flex-col gap-[2.4rem]">
                     <div className="flex flex-col w-[50%] max-sm:w-full min-w-[16rem] gap-[.8rem]">
