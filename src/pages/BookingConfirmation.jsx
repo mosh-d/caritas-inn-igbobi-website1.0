@@ -11,6 +11,7 @@ import { getTurnstileToken, preloadTurnstile } from "../utils/turnstile";
 import { localTodayISO } from "../utils/date-utils";
 import { toast } from "react-toastify";
 import { suggestEmail } from "../utils/email-suggest";
+import { checkReferralCode, codeDiscountPerNight, fetchReferralSettings, normaliseCode, rememberedReferral } from "../utils/referral";
 
 // Define the context type (optional, for TypeScript; can omit if not using TS)
 const useSharedContext = () => {
@@ -119,6 +120,46 @@ export default function BookingConfirmationPage() {
   // "Send me offers and news" (owner, 2026-12-01): unticked until the guest
   // ticks it; the server records the answer either way.
   const [marketingOptIn, setMarketingOptIn] = useState(false);
+
+  // An affiliate's referral or promo code (owner, 2026-12-02; backend
+  // phase-110): the box shows only while Head Office has Affiliates on, and
+  // starts with the code of a ?ref= link this browser opened. The server
+  // decides what it takes off; a code that isn't valid never stops a booking.
+  const [referralOn, setReferralOn] = useState(false);
+  const [rememberedCode] = useState(() => rememberedReferral());
+  const [referralCode, setReferralCode] = useState(() => rememberedCode || "");
+  const [referralResult, setReferralResult] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetchReferralSettings().then((s) => {
+      if (cancelled || !s?.enabled) return;
+      setReferralOn(true);
+      if (rememberedCode) {
+        checkReferralCode(rememberedCode)
+          .then((r) => !cancelled && setReferralResult(r))
+          .catch(() => {});
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [rememberedCode]);
+  const checkReferral = async () => {
+    if (!referralCode.trim()) {
+      setReferralResult(null);
+      return;
+    }
+    const code = normaliseCode(referralCode);
+    if (!code) {
+      setReferralResult({ valid: false, message: "This code isn't valid at this hotel." });
+      return;
+    }
+    try {
+      setReferralResult(await checkReferralCode(code));
+    } catch {
+      setReferralResult(null);
+    }
+  };
 
   // Modal state
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -245,6 +286,18 @@ export default function BookingConfirmationPage() {
     return "";
   };
 
+  // What a valid code takes off the stay, for the summary (the server's own sum).
+  const referralNights = (() => {
+    const from = Date.parse(formatDate(checkInDate));
+    const to = Date.parse(formatDate(checkOutDate));
+    return from && to && to > from ? Math.round((to - from) / 86400000) : 0;
+  })();
+  const appliedCode = referralOn ? normaliseCode(referralCode) : null;
+  const referralDiscount =
+    appliedCode && referralResult?.valid && referralResult.code === appliedCode
+      ? codeDiscountPerNight(referralResult, selectedRoom?.base_rate) * Number(numberOfRooms || 1) * referralNights
+      : 0;
+
   // Handle booking confirmation
   const handleConfirmBooking = async () => {
 
@@ -284,6 +337,7 @@ export default function BookingConfirmationPage() {
         // The server charges breakfast unless this says no.
         without_breakfast: breakfastOffered ? !withBreakfast : false,
         marketing_opt_in: marketingOptIn,
+        ...(appliedCode ? { affiliate_code: appliedCode, affiliate_source: appliedCode === rememberedCode ? "link" : "typed" } : {}),
       };
 
       // Proof a person is booking (Cloudflare Turnstile); null when the
@@ -301,7 +355,8 @@ export default function BookingConfirmationPage() {
           checkOut: checkOutDate,
           roomType,
           roomsBooked: numberOfRooms,
-          totalAmount: totalPayment,
+          // The server's price, a referral code's discount included.
+          totalAmount: response.total_rate != null ? Number(response.total_rate) : totalPayment,
           breakfast: breakfastOffered ? (withBreakfast ? "Included" : "Not included") : null,
         });
         setShowSuccessModal(true);
@@ -454,6 +509,36 @@ export default function BookingConfirmationPage() {
                       <span className="block text-lg text-[color:var(--text-color)]/70">You can unsubscribe at any time.</span>
                     </span>
                   </label>
+
+                  {referralOn && (
+                    <div className="flex w-full flex-col gap-[1rem]">
+                      <label htmlFor="referral-code" className="block text-xl font-bold">
+                        Referral or promo code (optional)
+                      </label>
+                      <input
+                        id="referral-code"
+                        value={referralCode}
+                        maxLength={20}
+                        autoComplete="off"
+                        placeholder="e.g. TOMI10"
+                        onChange={(e) => {
+                          setReferralCode(e.target.value.toUpperCase());
+                          setReferralResult(null);
+                        }}
+                        onBlur={checkReferral}
+                        className="text-lg uppercase focus:outline-none focus:ring-0 border-b border-b-[color:var(--text-color)]/50 bg-transparent py-1"
+                      />
+                      {referralResult && (
+                        <p className={`text-lg ${referralResult.valid ? "text-green-700" : "text-red-600"}`} role="status">
+                          {referralResult.message}
+                          {referralResult.valid && referralDiscount > 0
+                            ? ` Your total: ₦${(Number(totalPayment || 0) - referralDiscount).toLocaleString()}.`
+                            : ""}
+                          {referralResult.valid ? "" : " You can still book without it."}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   <div className="flex flex-row max-sm:flex-col gap-[2.4rem]">
                     <div className="flex flex-col w-[50%] max-sm:w-full min-w-[16rem] gap-[.8rem]">
@@ -667,12 +752,23 @@ export default function BookingConfirmationPage() {
                       </div>
                     )}
 
+                    {referralDiscount > 0 && (
+                      <div className="flex justify-between items-center py-2 border-b border-[color:var(--light-gray)]/50">
+                        <span className="text-lg font-semibold text-[color:var(--text-color)]">
+                          Code {appliedCode}:
+                        </span>
+                        <span className="text-lg text-green-700">
+                          -₦{referralDiscount.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+
                     <div className="flex justify-between items-center py-2 border-b-2 border-[color:var(--emphasis)]/50 pt-4">
                       <span className="text-xl font-bold text-[color:var(--text-color)]">
                         Total Payment:
                       </span>
                       <span className="text-2xl font-bold text-[color:var(--emphasis)]">
-                        ₦{totalPayment?.toLocaleString() || "0"}
+                        ₦{(Number(totalPayment || 0) - referralDiscount).toLocaleString()}
                       </span>
                     </div>
                   </div>
