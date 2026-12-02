@@ -493,23 +493,6 @@ export default function BookingConfirmationPage() {
                     </div>
                   </div>
 
-                  <label
-                    htmlFor="marketing-opt-in"
-                    className="flex items-start gap-3 text-xl cursor-pointer select-none text-[color:var(--text-color)]"
-                  >
-                    <input
-                      id="marketing-opt-in"
-                      type="checkbox"
-                      checked={marketingOptIn}
-                      onChange={(e) => setMarketingOptIn(e.target.checked)}
-                      className="w-6 h-6 mt-0.5 shrink-0 cursor-pointer accent-[color:var(--emphasis)]"
-                    />
-                    <span>
-                      Send me offers and news by email.
-                      <span className="block text-lg text-[color:var(--text-color)]/70">You can unsubscribe at any time.</span>
-                    </span>
-                  </label>
-
                   {referralOn && (
                     <div className="flex w-full flex-col gap-[1rem]">
                       <label htmlFor="referral-code" className="block text-xl font-bold">
@@ -688,6 +671,23 @@ export default function BookingConfirmationPage() {
                       </p>
                     </div>
                   )}
+
+                  <label
+                    htmlFor="marketing-opt-in"
+                    className="flex items-start gap-3 text-xl cursor-pointer select-none text-[color:var(--text-color)]"
+                  >
+                    <input
+                      id="marketing-opt-in"
+                      type="checkbox"
+                      checked={marketingOptIn}
+                      onChange={(e) => setMarketingOptIn(e.target.checked)}
+                      className="w-6 h-6 mt-0.5 shrink-0 cursor-pointer accent-[color:var(--emphasis)]"
+                    />
+                    <span>
+                      Send me offers and news by email.
+                      <span className="block text-lg text-[color:var(--text-color)]/70">You can unsubscribe at any time.</span>
+                    </span>
+                  </label>
                 </div>
               </div>
               <div
