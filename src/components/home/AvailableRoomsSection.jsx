@@ -277,9 +277,10 @@ function RoomPrice({ room, rooms, withBreakfast, onBreakfastChange, mobile = fal
 
 export default function AvailableRoomsSection() {
   const navigate = useNavigate();
-  const [selectedRooms, setSelectedRooms] = useState({});
+  // Kept across reloads (utils/stored-state).
+  const [selectedRooms, setSelectedRooms] = useStoredState("roomCounts", {});
   // Room types the guest unticked breakfast on (ticked is the default).
-  const [noBreakfast, setNoBreakfast] = useState({});
+  const [noBreakfast, setNoBreakfast] = useStoredState("noBreakfast", {});
   const wantsBreakfast = (room) => !noBreakfast[room.room_type_id];
   const setBreakfast = (room, on) => setNoBreakfast((prev) => ({ ...prev, [room.room_type_id]: !on }));
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);

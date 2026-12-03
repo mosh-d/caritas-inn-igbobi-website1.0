@@ -11,6 +11,7 @@ import { getTurnstileToken, preloadTurnstile } from "../utils/turnstile";
 import { localTodayISO } from "../utils/date-utils";
 import { toast } from "react-toastify";
 import { suggestEmail } from "../utils/email-suggest";
+import { clearStored, useStoredState } from "../utils/stored-state";
 import { checkReferralCode, codeDiscountPerNight, fetchReferralSettings, normaliseCode, rememberedReferral } from "../utils/referral";
 
 // Define the context type (optional, for TypeScript; can omit if not using TS)
@@ -109,8 +110,8 @@ export default function BookingConfirmationPage() {
     !!checkOutDate &&
     selectedRoom?.total_rooms === 0;
 
-  // Form state
-  const [formData, setFormData] = useState({
+  // Form state - kept across reloads until the booking goes through.
+  const [formData, setFormData] = useStoredState("guest", {
     firstName: "",
     lastName: "",
     email: "",
@@ -119,7 +120,11 @@ export default function BookingConfirmationPage() {
 
   // "Send me offers and news" (owner, 2026-12-01): unticked until the guest
   // ticks it; the server records the answer either way.
-  const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const [marketingOptIn, setMarketingOptIn] = useStoredState("offers", false);
+
+  // The guest's special requests (owner, 2026-12-02): shown on the booking in
+  // the PMS, where the desk can edit them.
+  const [specialRequests, setSpecialRequests] = useStoredState("requests", "");
 
   // An affiliate's referral or promo code (owner, 2026-12-02; backend
   // phase-110): the box shows only while Head Office has Affiliates on, and
@@ -127,7 +132,7 @@ export default function BookingConfirmationPage() {
   // decides what it takes off; a code that isn't valid never stops a booking.
   const [referralOn, setReferralOn] = useState(false);
   const [rememberedCode] = useState(() => rememberedReferral());
-  const [referralCode, setReferralCode] = useState(() => rememberedCode || "");
+  const [referralCode, setReferralCode] = useStoredState("referral", () => rememberedCode || "", (v) => Boolean(v));
   const [referralResult, setReferralResult] = useState(null);
   useEffect(() => {
     let cancelled = false;
@@ -337,6 +342,7 @@ export default function BookingConfirmationPage() {
         // The server charges breakfast unless this says no.
         without_breakfast: breakfastOffered ? !withBreakfast : false,
         marketing_opt_in: marketingOptIn,
+        ...(specialRequests.trim() ? { special_requests: specialRequests.trim() } : {}),
         ...(appliedCode ? { affiliate_code: appliedCode, affiliate_source: appliedCode === rememberedCode ? "link" : "typed" } : {}),
       };
 
@@ -360,6 +366,11 @@ export default function BookingConfirmationPage() {
           breakfast: breakfastOffered ? (withBreakfast ? "Included" : "Not included") : null,
         });
         setShowSuccessModal(true);
+        // Done: the next person at this computer starts with an empty form.
+        clearStored("guest", "offers", "referral", "requests");
+        setSpecialRequests("");
+        setReferralCode("");
+        setMarketingOptIn(false);
         await fetchAvailableRooms(checkInDate, checkOutDate);
       }
     } catch (error) {
@@ -671,6 +682,21 @@ export default function BookingConfirmationPage() {
                       </p>
                     </div>
                   )}
+
+                  <div className="flex w-full flex-col gap-[1rem]">
+                    <label htmlFor="special-requests" className="block text-xl font-bold">
+                      Special requests (optional)
+                    </label>
+                    <textarea
+                      id="special-requests"
+                      value={specialRequests}
+                      maxLength={1000}
+                      rows={3}
+                      placeholder="e.g. Late arrival, a quiet room, an extra pillow"
+                      onChange={(e) => setSpecialRequests(e.target.value)}
+                      className="text-lg focus:outline-none focus:ring-0 border-b border-b-[color:var(--text-color)]/50 bg-transparent py-1 resize-y"
+                    />
+                  </div>
 
                   <label
                     htmlFor="marketing-opt-in"

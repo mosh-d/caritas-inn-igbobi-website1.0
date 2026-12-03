@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Helmet } from "react-helmet";
 import { useWebSocketContext } from "../context/WebSocketContext";
 import { localTodayISO } from "../utils/date-utils";
+import { useStoredState } from "../utils/stored-state";
 import MainNavBar from "../components/shared/MainNavBar";
 import axios from "axios";
 import SEO from "../components/seo/SEO";
@@ -18,14 +19,15 @@ export default function RootLayout() {
   const location = useLocation();
   const isHome = location.pathname === "/";
 
-  // Shared state for dates
-  const [checkInDate, setCheckInDate] = useState("");
-  const [checkOutDate, setCheckOutDate] = useState("");
-  const [numberOfRooms, setNumberOfRooms] = useState("1");
+  // Shared state for dates - kept across reloads (utils/stored-state; a date
+  // already past is dropped).
+  const [checkInDate, setCheckInDate] = useStoredState("checkIn", "", (v) => !v || String(v).slice(0, 10) >= localTodayISO());
+  const [checkOutDate, setCheckOutDate] = useStoredState("checkOut", "", (v) => !v || String(v).slice(0, 10) >= localTodayISO());
+  const [numberOfRooms, setNumberOfRooms] = useStoredState("rooms", "1");
 
   // Booking state
-  const [roomType, setRoomType] = useState("");
-  const [roomTypeId, setRoomTypeId] = useState(null);
+  const [roomType, setRoomType] = useStoredState("roomType", "");
+  const [roomTypeId, setRoomTypeId] = useStoredState("roomTypeId", null);
   // The room type chosen right now, for fetchAvailableRooms (2026-09-28).
   // The live-update handler below keeps the copy of that function from when
   // the dates last changed, and that copy's own `roomType` is whatever was
@@ -35,11 +37,11 @@ export default function RootLayout() {
   useEffect(() => {
     roomTypeRef.current = roomType;
   }, [roomType]);
-  const [totalPayment, setTotalPayment] = useState(0);
+  const [totalPayment, setTotalPayment] = useStoredState("total", 0);
   // Breakfast with the booking (owner, 2026-11-19): the guest ticks it on
   // the rooms list or the booking page; it starts ticked. Only matters for a
   // room type with a breakfast price.
-  const [withBreakfast, setWithBreakfast] = useState(true);
+  const [withBreakfast, setWithBreakfast] = useStoredState("breakfast", true);
   const [roomPrices, setRoomPrices] = useState({});
   const branchId = BRANCH_ID;
   const [roomTypes, setRoomTypes] = useState([]);
