@@ -8,6 +8,7 @@ import BookingConfirmationPage from "./pages/BookingConfirmation";
 import RootLayout from "./pages/Root";
 import PrivacyPolicyPage from "./pages/PrivacyPolicy";
 import TermsOfServicePage from "./pages/TermsOfService";
+import RewardsPage from "./pages/Rewards";
 import ErrorPage from "./pages/Error";
 import NotFound from "./pages/NotFound";
 import AdminMovedToPms from "./admin_pages/AdminMovedToPms";
@@ -24,6 +25,7 @@ const router = createBrowserRouter([
       { path: "booking-confirmation", element: <BookingConfirmationPage /> },
       { path: "privacy-policy", element: <PrivacyPolicyPage /> },
       { path: "terms-of-service", element: <TermsOfServicePage /> },
+      { path: "rewards", element: <RewardsPage /> },
       { path: "*", element: <NotFound /> },
     ],
   },

@@ -37,9 +37,9 @@ export function preloadTurnstile() {
   if (SITE_KEY) loadScript().catch(() => {});
 }
 
-// A fresh, single-use token for one booking, or null when the check is off
-// or couldn't run (the backend then decides).
-export async function getTurnstileToken() {
+// A fresh, single-use token for one booking (or one Rewards sign-up), or
+// null when the check is off or couldn't run (the backend then decides).
+export async function getTurnstileToken(action = "booking") {
   if (!SITE_KEY) return null;
   let turnstile;
   try {
@@ -60,7 +60,7 @@ export async function getTurnstileToken() {
       };
       widgetId = turnstile.render(holder, {
         sitekey: SITE_KEY,
-        action: "booking",
+        action,
         appearance: "interaction-only",
         callback: done,
         "error-callback": () => done(null),

@@ -3,6 +3,7 @@ import { Reveal } from "./guestMotion";
 import CustomInput from "../shared/CustomInput";
 import { NavLink } from "react-router-dom";
 import Button from "../shared/Button";
+import { useRewardsStatus } from "../../utils/rewards-api";
 import {
   RiTiktokLine,
   RiFacebookLine,
@@ -14,6 +15,8 @@ import {
 } from "react-icons/ri";
 
 export default function Footer() {
+  // The Rewards link shows only while Head Office has website sign-ups on.
+  const rewards = useRewardsStatus();
   return (
     <>
       <Reveal y={24} amount={0.1}
@@ -333,6 +336,9 @@ export default function Footer() {
       <nav aria-label="Legal" className="flex gap-[2rem] text-lg">
         <a href="/privacy-policy" className="underline">Privacy Policy</a>
         <a href="/terms-of-service" className="underline">Terms of Service</a>
+        {rewards?.open && (
+          <a href="/rewards" className="underline">{rewards.programme_name}</a>
+        )}
       </nav>
         <div
           data-component="Copyright"

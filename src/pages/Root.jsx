@@ -298,6 +298,11 @@ export default function RootLayout() {
         description:
           "Read the terms and conditions that apply to bookings and website use at Caritas Inn Igbobi.",
       },
+      "/rewards": {
+        title: "Rewards | Caritas Inn Igbobi",
+        description:
+          "Join our rewards programme free with your phone number and collect points on your stays at every Five Clover, Caritas Inn and Ring Ruby hotel.",
+      },
 
     };
 

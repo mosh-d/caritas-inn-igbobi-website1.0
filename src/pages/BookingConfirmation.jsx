@@ -12,6 +12,7 @@ import { localTodayISO } from "../utils/date-utils";
 import { toast } from "react-toastify";
 import { suggestEmail } from "../utils/email-suggest";
 import { clearStored, useStoredState } from "../utils/stored-state";
+import { useRewardsStatus } from "../utils/rewards-api";
 import { checkReferralCode, codeDiscountPerNight, fetchReferralSettings, normaliseCode, rememberedReferral } from "../utils/referral";
 
 // Define the context type (optional, for TypeScript; can omit if not using TS)
@@ -121,6 +122,13 @@ export default function BookingConfirmationPage() {
   // "Send me offers and news" (owner, 2026-12-01): unticked until the guest
   // ticks it; the server records the answer either way.
   const [marketingOptIn, setMarketingOptIn] = useStoredState("offers", false);
+
+  // "Join Five Clover Rewards" (owner, 2026-12-03; backend phase-112):
+  // unticked, and shown only while Head Office has website sign-ups on.
+  const rewards = useRewardsStatus();
+  const rewardsOpen = Boolean(rewards?.open);
+  const rewardsName = rewards?.programme_name || "Five Clover Rewards";
+  const [joinRewards, setJoinRewards] = useStoredState("rewards", false);
 
   // The guest's special requests (owner, 2026-12-02): shown on the booking in
   // the PMS, where the desk can edit them.
@@ -342,6 +350,7 @@ export default function BookingConfirmationPage() {
         // The server charges breakfast unless this says no.
         without_breakfast: breakfastOffered ? !withBreakfast : false,
         marketing_opt_in: marketingOptIn,
+        ...(rewardsOpen && joinRewards ? { join_rewards: true } : {}),
         ...(specialRequests.trim() ? { special_requests: specialRequests.trim() } : {}),
         ...(appliedCode ? { affiliate_code: appliedCode, affiliate_source: appliedCode === rememberedCode ? "link" : "typed" } : {}),
       };
@@ -364,13 +373,22 @@ export default function BookingConfirmationPage() {
           // The server's price, a referral code's discount included.
           totalAmount: response.total_rate != null ? Number(response.total_rate) : totalPayment,
           breakfast: breakfastOffered ? (withBreakfast ? "Included" : "Not included") : null,
+          joinedRewards: rewardsOpen && joinRewards,
+          // For the Rewards page's form, so the guest doesn't type it all again.
+          rewardsPrefill: {
+            firstName: formData.firstName.trim(),
+            lastName: formData.lastName.trim(),
+            email: formData.email.trim(),
+            phone: formData.phone,
+          },
         });
         setShowSuccessModal(true);
         // Done: the next person at this computer starts with an empty form.
-        clearStored("guest", "offers", "referral", "requests");
+        clearStored("guest", "offers", "referral", "requests", "rewards");
         setSpecialRequests("");
         setReferralCode("");
         setMarketingOptIn(false);
+        setJoinRewards(false);
         await fetchAvailableRooms(checkInDate, checkOutDate);
       }
     } catch (error) {
@@ -714,6 +732,30 @@ export default function BookingConfirmationPage() {
                       <span className="block text-lg text-[color:var(--text-color)]/70">You can unsubscribe at any time.</span>
                     </span>
                   </label>
+
+                  {rewardsOpen && (
+                    <label
+                      htmlFor="join-rewards"
+                      className="flex items-start gap-3 text-xl cursor-pointer select-none text-[color:var(--text-color)]"
+                    >
+                      <input
+                        id="join-rewards"
+                        type="checkbox"
+                        checked={joinRewards}
+                        onChange={(e) => setJoinRewards(e.target.checked)}
+                        className="w-6 h-6 mt-0.5 shrink-0 cursor-pointer accent-[color:var(--emphasis)]"
+                      />
+                      <span>
+                        Join {rewardsName} with this phone number.
+                        <span className="block text-lg text-[color:var(--text-color)]/70">
+                          Free. Collect points on this stay and later ones.{" "}
+                          <a href="/rewards#rewards-terms" target="_blank" rel="noopener noreferrer" className="underline">
+                            Rewards terms
+                          </a>
+                        </span>
+                      </span>
+                    </label>
+                  )}
                 </div>
               </div>
               <div
@@ -941,6 +983,27 @@ export default function BookingConfirmationPage() {
                     </div>
                   </div>
                 </div>
+
+                {reservationData.joinedRewards ? (
+                  <p className="text-xl">
+                    You've joined {rewardsName}. Give this phone number at the desk when you arrive.
+                  </p>
+                ) : (
+                  rewardsOpen && (
+                    <div className="border border-[color:var(--emphasis)]/40 rounded-lg p-4">
+                      <p className="text-xl mb-3">
+                        Collect points on this stay: join {rewardsName} free with this phone number.
+                      </p>
+                      <Button
+                        variant="emphasis"
+                        className="text-xl"
+                        onClick={() => navigate("/rewards", { state: { rewardsPrefill: reservationData.rewardsPrefill } })}
+                      >
+                        Join {rewardsName}
+                      </Button>
+                    </div>
+                  )
+                )}
               </div>
 
               <div className="flex justify-end space-x-4">
