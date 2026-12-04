@@ -712,7 +712,7 @@ export default function BookingConfirmationPage() {
                       rows={3}
                       placeholder="e.g. Late arrival, a quiet room, an extra pillow"
                       onChange={(e) => setSpecialRequests(e.target.value)}
-                      className="text-lg focus:outline-none focus:ring-0 border-b border-b-[color:var(--text-color)]/50 bg-transparent py-1 resize-y"
+                      className="w-full text-lg rounded-lg border border-[color:var(--text-color)]/40 bg-transparent px-[1.4rem] py-[1rem] resize-y focus:outline-none focus:border-[color:var(--emphasis)] focus:ring-1 focus:ring-[color:var(--emphasis)]"
                     />
                   </div>
 
