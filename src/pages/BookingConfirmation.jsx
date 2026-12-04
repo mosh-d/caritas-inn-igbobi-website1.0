@@ -427,8 +427,11 @@ export default function BookingConfirmationPage() {
       email: "",
       phone: "",
     });
-    // Redirect to contact page
+    // Redirect to contact page, opened at its top (owner, 2026-12-04: it
+    // opened on the footer, where this page had been scrolled to).
+    window.scrollTo(0, 0);
     navigate("/contact");
+    requestAnimationFrame(() => window.scrollTo(0, 0));
   };
 
   return (
